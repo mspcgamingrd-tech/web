@@ -214,17 +214,22 @@
             color: white;
         }
 
-        .oculto {
-            display: none;
-        }
-
-        /* Garantiza que las vistas ocultas no sean mostradas por reglas con ID
-           como #registro { display: grid }. */
+        /* Las vistas ocultas deben permanecer ocultas aunque otra regla
+           del diseño compacto intente asignar display:flex o display:block. */
+        .oculto,
         #registro.oculto,
         #inicioSesion.oculto,
         #recuperarPassword.oculto,
         #cuentaActiva.oculto {
             display: none !important;
+            visibility: hidden !important;
+        }
+
+        #registro:not(.oculto),
+        #inicioSesion:not(.oculto),
+        #recuperarPassword:not(.oculto),
+        #cuentaActiva:not(.oculto) {
+            visibility: visible;
         }
 
         .cuenta-info p {
@@ -242,129 +247,6 @@
             font-weight: bold;
             cursor: pointer;
         }
-
-
-        /* ===== Ajuste visual compacto para el registro ===== */
-        .contenedor-cuenta {
-            max-width: 660px;
-            padding: 26px 30px;
-            border: 1px solid rgba(96, 165, 250, 0.16);
-            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.30), 0 0 22px rgba(0, 123, 255, 0.12);
-        }
-
-        .contenedor-cuenta:has(#inicioSesion:not(.oculto)),
-        .contenedor-cuenta:has(#recuperarPassword:not(.oculto)),
-        .contenedor-cuenta:has(#cuentaActiva:not(.oculto)) {
-            max-width: 440px;
-        }
-
-        .logo {
-            width: 148px;
-            margin-bottom: 12px;
-        }
-
-        h1 {
-            font-size: 25px;
-            margin: 5px 0 7px;
-        }
-
-        .descripcion {
-            font-size: 14px;
-            margin: 0 0 19px;
-        }
-
-        #registro {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-            column-gap: 16px;
-            row-gap: 11px;
-        }
-
-        #registro > h1,
-        #registro > .descripcion,
-        #registro > #confirmacionCorreo,
-        #registro > p,
-        #registro > button {
-            grid-column: 1 / -1;
-        }
-
-        #registro .campo-formulario {
-            min-width: 0;
-            margin: 0;
-        }
-
-        #registro .campo-formulario label {
-            font-size: 13px;
-            margin-bottom: 5px;
-        }
-
-        #registro .campo-formulario input {
-            padding: 11px 12px;
-            min-height: 43px;
-            font-size: 15px;
-        }
-
-        #registro .campo-password input {
-            padding-right: 46px;
-        }
-
-        #registro .boton-ojo {
-            bottom: 4px;
-        }
-
-        #registro > p[style] {
-            margin: 3px 0 0 !important;
-            font-size: 11px !important;
-            line-height: 1.45 !important;
-            color: #aebbd0 !important;
-        }
-
-        .boton-formulario,
-        .boton-secundario {
-            padding: 11px 13px;
-            font-size: 14px;
-        }
-
-        #registro .boton-secundario {
-            margin-top: -3px;
-        }
-
-        .mensaje {
-            white-space: pre-line;
-            line-height: 1.45;
-            font-size: 13px;
-        }
-
-        @media (max-width: 600px) {
-            body {
-                align-items: flex-start;
-                padding: 14px;
-            }
-
-            .contenedor-cuenta {
-                max-width: 460px;
-                padding: 22px 18px;
-                margin: auto;
-            }
-
-            #registro {
-                grid-template-columns: 1fr;
-                row-gap: 12px;
-            }
-
-            #registro > * {
-                grid-column: 1 / -1;
-            }
-
-            .logo {
-                width: 132px;
-            }
-
-            h1 {
-                font-size: 23px;
-            }
-        }
-
     </style>
 </head>
 
@@ -538,6 +420,8 @@
     <div
         id="inicioSesion"
         class="oculto"
+        style="display:none!important"
+        aria-hidden="true"
     >
 
         <h1>Iniciar sesión</h1>
@@ -549,14 +433,14 @@
         <div class="campo-formulario">
 
             <label for="loginUsuario">
-                Correo electrónico
+                Correo o nombre de usuario
             </label>
 
             <input
                 type="text"
                 id="loginUsuario"
-                placeholder="Tu correo electrónico"
-                autocomplete="email"
+                placeholder="Correo o usuario"
+                autocomplete="username"
             >
 
         </div>
@@ -809,10 +693,23 @@ function alternarPassword(id, boton) {
 ========================= */
 
 function mostrarRegistro() {
-    document.getElementById("registro").classList.remove("oculto");
-    document.getElementById("inicioSesion").classList.add("oculto");
-    document.getElementById("recuperarPassword").classList.add("oculto");
-    document.getElementById("cuentaActiva").classList.add("oculto");
+    const registro = document.getElementById("registro");
+    const login = document.getElementById("inicioSesion");
+    const recuperacion = document.getElementById("recuperarPassword");
+    const cuenta = document.getElementById("cuentaActiva");
+
+    login.classList.add("oculto");
+    login.style.setProperty("display", "none", "important");
+    login.setAttribute("aria-hidden", "true");
+
+    registro.classList.remove("oculto");
+    registro.style.removeProperty("display");
+    registro.removeAttribute("aria-hidden");
+
+    recuperacion.classList.add("oculto");
+    recuperacion.style.setProperty("display", "none", "important");
+    cuenta.classList.add("oculto");
+    cuenta.style.setProperty("display", "none", "important");
     limpiarMensaje();
 }
 
@@ -821,11 +718,25 @@ function mostrarRegistro() {
 ========================= */
 
 function mostrarInicioSesion() {
-    document.getElementById("registro").classList.add("oculto");
-    document.getElementById("inicioSesion").classList.remove("oculto");
-    document.getElementById("recuperarPassword").classList.add("oculto");
+    const registro = document.getElementById("registro");
+    const login = document.getElementById("inicioSesion");
+    const recuperacion = document.getElementById("recuperarPassword");
+    const cuenta = document.getElementById("cuentaActiva");
+
+    registro.classList.add("oculto");
+    registro.style.setProperty("display", "none", "important");
+    registro.setAttribute("aria-hidden", "true");
+
+    login.classList.remove("oculto");
+    login.style.removeProperty("display");
+    login.removeAttribute("aria-hidden");
+
+    recuperacion.classList.add("oculto");
+    recuperacion.style.setProperty("display", "none", "important");
+    cuenta.classList.add("oculto");
+    cuenta.style.setProperty("display", "none", "important");
+
     document.getElementById("recuperacionDesdeLogin").classList.add("oculto");
-    document.getElementById("cuentaActiva").classList.add("oculto");
     limpiarMensaje();
 }
 
