@@ -505,7 +505,7 @@ body { padding: 18px !important; }
         <div class="campo-formulario">
 
             <label for="loginUsuario">
-                Correo o nombre de usuario
+                Correo electrónico
             </label>
 
             <input
@@ -947,7 +947,7 @@ async function crearCuentaDefinitiva() {
             email: email,
             password: password,
             options: {
-                emailRedirectTo: "https://mspcgamingrd-tech.github.io/web/",
+                emailRedirectTo: "https://mspcgaming.com/registro.html",
                 data: {
                     nombre: nombre,
                     apellido: apellido,
@@ -994,7 +994,7 @@ async function crearCuentaDefinitiva() {
         if (data.session) {
             mostrarMensaje("¡Cuenta creada correctamente!", false);
             setTimeout(function() {
-                window.location.href = "https://mspcgamingrd-tech.github.io/web/index.html";
+                window.location.href = "https://mspcgaming.com/index.html";
             }, 1000);
         } else {
             mostrarMensaje(
@@ -1116,53 +1116,57 @@ async function enviarRecuperacion() {
 ========================= */
 
 async function iniciarSesion() {
-    const entrada = document.getElementById("loginUsuario").value.trim();
+    const entrada = document.getElementById("loginUsuario").value.trim().toLowerCase();
     const password = document.getElementById("loginPassword").value;
 
     if (!entrada || !password) {
-        mostrarMensaje("Completa los datos de acceso.", true);
+        mostrarMensaje("Completa el correo electrónico y la contraseña.", true);
         return;
     }
 
     if (!entrada.includes("@")) {
-        mostrarMensaje("Para iniciar sesión, usa el correo electrónico de tu cuenta.", true);
+        mostrarMensaje("Debes iniciar sesión con el correo electrónico registrado. El nombre de usuario todavía no está habilitado para acceder.", true);
         return;
     }
 
     mostrarMensaje("Iniciando sesión...", false);
 
-    const { data, error } = await supabaseClient.auth.signInWithPassword({
-        email: entrada,
-        password: password
-    });
+    try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email: entrada,
+            password
+        });
 
-    if (error) {
-        console.error(error);
+        if (error) {
+            console.error("Error iniciando sesión en Supabase:", {
+                message: error.message,
+                code: error.code,
+                status: error.status
+            });
 
-        mostrarMensaje(
-            "El correo o la contraseña son incorrectos. Si olvidaste tu contraseña, puedes cambiarla ahora.",
-            true
-        );
+            const mensaje = error.code === "email_not_confirmed"
+                ? "Tu correo todavía no está confirmado. Abre el enlace que enviamos a tu email y vuelve a intentarlo."
+                : (error.code === "invalid_credentials"
+                    ? "El correo o la contraseña son incorrectos. Comprueba los datos o utiliza «¿Olvidaste tu contraseña?»."
+                    : "No se pudo iniciar sesión: " + (error.message || "inténtalo nuevamente."));
 
-        document
-            .getElementById("recuperacionDesdeLogin")
-            .classList.remove("oculto");
+            mostrarMensaje(mensaje, true);
+            document.getElementById("recuperacionDesdeLogin").classList.remove("oculto");
+            return;
+        }
 
-        return;
+        const usuario = convertirUsuarioSupabase(data.user);
+        guardarUsuarioLocal(usuario);
+        document.getElementById("recuperacionDesdeLogin").classList.add("oculto");
+        mostrarMensaje("¡Sesión iniciada correctamente!", false);
+
+        setTimeout(function() {
+            window.location.href = "https://mspcgaming.com/index.html";
+        }, 700);
+    } catch (error) {
+        console.error("Fallo inesperado al iniciar sesión:", error);
+        mostrarMensaje("No se pudo conectar con el servicio de inicio de sesión. Revisa tu conexión e inténtalo nuevamente.", true);
     }
-
-    const usuario = convertirUsuarioSupabase(data.user);
-    guardarUsuarioLocal(usuario);
-
-    document
-        .getElementById("recuperacionDesdeLogin")
-        .classList.add("oculto");
-
-    mostrarMensaje("¡Sesión iniciada correctamente!", false);
-
-    setTimeout(function() {
-        window.location.href = "https://mspcgamingrd-tech.github.io/web/index.html";
-    }, 1000);
 }
 
     /* =========================
@@ -1363,7 +1367,7 @@ async function iniciarSesion() {
         );
 
         setTimeout(function() {
-            window.location.href = "https://mspcgamingrd-tech.github.io/web/index.html";
+            window.location.href = "https://mspcgaming.com/index.html";
         }, 1200);
 
         return true;
